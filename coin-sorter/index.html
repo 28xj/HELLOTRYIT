@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台幣零錢分類器 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 冷靜的工程簡報，像一份產品打樣檢查表
+   IDEA: 工作台上的打樣品，可以拿起來 360° 轉著看
+   PICTURE: 可旋轉的 3D 模型本身，佔第一屏大半
+   COLOUR and TYPE: 只有黑、白、灰；硬幣本身的金銀色是唯一例外。Inter + Noto Sans TC
+   LAYOUT: 標題 → 方案切換與工具列 → 大視窗 → 下方兩欄規格 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f3,#121213);--card:light-dark(#ffffff,#1c1c1e);--ink:light-dark(#141414,#ececea);--mute:light-dark(#66666a,#9a9a9e);--line:light-dark(#dcdcda,#2e2e31);--chip:light-dark(#141414,#ececea);--chipink:light-dark(#ffffff,#141414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.08;margin:0 0 6px;text-wrap:balance;font-weight:700}
+.sub{color:var(--mute);margin:0;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;background:var(--card)}
+.seg button,.btn{font:600 15px/1 Inter,"Noto Sans TC",sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--chip);color:var(--chipink)}
+.btn{border:1px solid var(--line);background:var(--card)}
+.btn[aria-pressed=true]{background:var(--chip);color:var(--chipink);border-color:var(--chip)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.views{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.views .btn{font-size:14px;padding:0 12px}
+.stage{position:relative;height:clamp(420px,68vh,820px);border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#e4e4e2}
+.stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
+.hint{position:absolute;left:12px;bottom:12px;background:rgba(20,20,20,.78);color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;pointer-events:none}
+.tag{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.88);color:#141414;font:600 14px/1.3 Inter,"Noto Sans TC",sans-serif;padding:8px 12px;border-radius:10px;pointer-events:none;max-width:60%}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#444;font-size:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.card h2{font-size:20px;margin:0 0 10px;line-height:1.2}
+.card p{margin:0 0 10px}
+ol,ul{margin:0 0 10px;padding-left:1.3em}
+li{margin:3px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:4px 0 12px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:14px}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line);vertical-align:-2px;margin-right:6px}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pc div{border-top:2px solid var(--ink);padding-top:6px}
+.note{color:var(--mute);font-size:14px;margin-top:6px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.views{margin-left:0}}
+@media(max-width:600px){.pc{grid-template-columns:1fr}.tag{display:none}table{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>台幣零錢自動分類器：3D 概念模型</h1>
+  <p class="sub">一把零錢倒進去，自動分到 1、5、10、50 元四根管子，管旁刻度直接讀金額。用滑鼠或手指 360° 轉動、放大看細節；尺寸照實際硬幣規格建模。</p>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="方案">
+      <button id="bB" aria-pressed="true">方案 B 立滾滑軌</button>
+      <button id="bC" aria-pressed="false">方案 C 旋轉篩盤</button>
+    </div>
+    <button class="btn" id="bAnim" aria-pressed="true">分幣動畫</button>
+    <button class="btn" id="bExp" aria-pressed="false">爆炸圖</button>
+    <div class="views" role="group" aria-label="視角">
+      <button class="btn" data-v="iso">立體</button>
+      <button class="btn" data-v="front">正面</button>
+      <button class="btn" data-v="side">側面</button>
+      <button class="btn" data-v="top">俯視</button>
+      <button class="btn" data-v="back">背面</button>
+      <button class="btn" data-v="mech">機構特寫</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div id="load">3D 模型載入中…</div>
+    <div class="tag" id="tag">方案 B：硬幣立起來排隊滾，背牆窗口由小到大篩</div>
+    <div class="hint">拖曳旋轉 360°・滾輪／雙指縮放・右鍵／雙指拖曳平移</div>
+  </div>
+
+  <div class="grid">
+    <div class="card" id="info"></div>
+    <div class="card">
+      <h2>兩個方案共用的部分</h2>
+      <table class="stack">
+        <thead><tr><th>管</th><th>直徑／厚度</th><th>管內徑</th><th>刻度（主格）</th><th>可裝</th></tr></thead>
+        <tbody id="tubes"></tbody>
+      </table>
+      <p><span class="sw" style="background:#1c1c1e"></span>底座、機身：霧黑 PLA
+      <br><span class="sw" style="background:#55555a"></span>滑軌、漏斗：深灰 PETG
+      <br><span class="sw" style="background:#f2f2f0"></span>收納管：白 PETG，黑色刻度
+      <br><span class="sw" style="background:rgba(60,60,64,.35)"></span>觀察窗、導槽：煙灰半透明 PETG</p>
+      <p class="note">四根管同高 210 mm；底部 1/4 轉卡口底蓋，轉開整管倒出。硬幣厚度為收藏目錄數值，開圖前請實量 10 枚總高再校正刻度。</p>
+    </div>
+  </div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script>
+{
+const COINS=[
+  {v:1, d:20,t:1.57,id:21.5,gold:true, fill:44,major:10,minor:5},
+  {v:5, d:22,t:1.50,id:23.5,gold:false,fill:22,major:50,minor:25},
+  {v:10,d:26,t:1.87,id:27.5,gold:false,fill:66,major:100,minor:50},
+  {v:50,d:28,t:2.40,id:29.5,gold:true, fill:12,major:500,minor:100}
+];
+const TX=[-78,-26,26,78], H=210, BASE_Y=20, FLOOR=BASE_Y+3;
+
+document.getElementById('tubes').innerHTML=COINS.map(c=>{
+  const cap=Math.floor((H-14)/c.t);
+  return `<tr><td>${c.v} 元</td><td class="n">${c.d} / ${c.t.toFixed(2)} mm</td><td class="n">${c.id} mm</td><td class="n">每 ${c.major} 元</td><td class="n">約 ${cap} 枚</td></tr>`}).join('');
+
+const INFO={
+B:`<h2>方案 B：立滾滑軌（推薦）</h2>
+<ol><li>零錢倒進左上漏斗，下方 2.9 mm 窄縫只讓硬幣一枚一枚、立著進入滑軌。</li>
+<li>滑軌往右下傾 9°、整條往後傾 12°，硬幣立著滾、背靠著背牆。</li>
+<li>背牆依序開三個窗口，窗口上緣有淺灰擋條。硬幣直徑比擋條矮，就往後倒進窗口，經煙灰導槽掉進管子。</li>
+<li>三個窗口都沒掉的就是 50 元，從滑軌末端落進最右邊的管。</li></ol>
+<table class="stack"><thead><tr><th>窗口</th><th>擋條高度</th><th>窗口長</th><th>掉下</th></tr></thead><tbody>
+<tr><td>1</td><td class="n">21.0 mm</td><td class="n">26 mm</td><td>1 元</td></tr>
+<tr><td>2</td><td class="n">24.0 mm</td><td class="n">28 mm</td><td>5 元</td></tr>
+<tr><td>3</td><td class="n">27.0 mm</td><td class="n">32 mm</td><td>10 元</td></tr>
+<tr><td>末端</td><td class="n">—</td><td class="n">—</td><td>50 元</td></tr></tbody></table>
+<div class="pc"><div><b>優點</b><br>純重力、不用馬達；方向固定，2 mm 直徑差也分得準；擋條是可換插片，好調。</div><div><b>缺點</b><br>一大把倒進去偶爾要輕拍入口；整機約 270 mm 高。</div></div>
+<p class="note">整機約 寬 230 × 深 120 × 高 330 mm（含漏斗）。</p>`,
+C:`<h2>方案 C：旋轉篩盤</h2>
+<ol><li>零錢倒進上方漏斗，落進後方圓形盤體。</li>
+<li>轉動正面的白色搖桿，傾斜的篩盤用口袋一次帶起一枚硬幣，轉到左上出口。</li>
+<li>硬幣平躺滑上下方的篩板，篩板開三個孔，孔寬由小到大；小於孔寬的硬幣先掉下。</li>
+<li>剩下的 50 元滑到末端落下。</li></ol>
+<table class="stack"><thead><tr><th>篩孔</th><th>孔寬</th><th>掉下</th></tr></thead><tbody>
+<tr><td>1</td><td class="n">21.2 mm</td><td>1 元</td></tr>
+<tr><td>2</td><td class="n">23.3 mm</td><td>5 元</td></tr>
+<tr><td>3</td><td class="n">27.3 mm</td><td>10 元</td></tr>
+<tr><td>末端</td><td class="n">—</td><td>50 元</td></tr></tbody></table>
+<div class="pc"><div><b>優點</b><br>篩盤強制一次一枚，倒一大把也不會塞；轉搖桿的過程好玩。</div><div><b>缺點</b><br>要手搖（或加馬達）；零件多、整機更高更深，約 410 mm。</div></div>
+<p class="note">整機約 寬 230 × 深 170 × 高 410 mm（含漏斗）。</p>`};
+
+const stage=document.getElementById('stage');
+const R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.outputEncoding=THREE.sRGBEncoding;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(R.domElement);
+document.getElementById('load').remove();
+
+const S=new THREE.Scene();
+S.background=new THREE.Color(0xe4e4e2);
+const cam=new THREE.PerspectiveCamera(32,1,5,5000);
+cam.position.set(380,330,560);
+const ctl=new THREE.OrbitControls(cam,R.domElement);
+ctl.target.set(0,170,0);ctl.enableDamping=true;ctl.minDistance=90;ctl.maxDistance=1500;ctl.maxPolarAngle=Math.PI;
+ctl.update();
+
+S.add(new THREE.HemisphereLight(0xffffff,0x8a8a88,.75));
+const sun=new THREE.DirectionalLight(0xffffff,.9);
+sun.position.set(260,520,340);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-320,right:320,top:320,bottom:-320,near:50,far:1500});sun.shadow.bias=-.0004;
+S.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.35);fill.position.set(-300,200,-250);S.add(fill);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.ShadowMaterial({opacity:.18}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
+
+/* 3D 列印層紋 */
+function layerTex(rep){const c=document.createElement('canvas');c.width=4;c.height=16;const g=c.getContext('2d');
+  for(let i=0;i<16;i++){g.fillStyle=i%2?'#808080':'#c8c8c8';g.fillRect(0,i,4,1)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,rep);return t}
+const LT=layerTex(130);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.78,metalness:0},o));
+const MAT={
+  black:M(0x1c1c1e,{bumpMap:LT,bumpScale:.25}),
+  dark:M(0x4c4c50,{roughness:.6}),
+  gray:M(0x8c8c90,{roughness:.6}),
+  light:M(0xc4c4c6,{roughness:.55}),
+  white:M(0xf0f0ee,{bumpMap:LT,bumpScale:.2,side:THREE.DoubleSide}),
+  smoke:M(0x3c3c40,{transparent:true,opacity:.28,roughness:.15,side:THREE.DoubleSide,depthWrite:false}),
+  ink:M(0x111111,{roughness:.9}),
+  gold:M(0xc8a24c,{metalness:.85,roughness:.32}),
+  silver:M(0xc9ccd1,{metalness:.9,roughness:.28}),
+  rubber:M(0x2a2a2a,{roughness:1})
+};
+MAT.darkD=MAT.dark.clone();MAT.darkD.side=THREE.DoubleSide;
+
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function box(w,h,d,m,x,y,z,p){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o}
+function cyl(rt,rb,h,m,x,y,z,p,open=false,seg=48){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg,1,open),m);o.position.set(x,y,z);p.add(o);return o}
+function beam(a,b,w,h,m,p){const d=b.clone().sub(a),L=d.length();const o=new THREE.Mesh(new THREE.BoxGeometry(L,h,w),m);
+  o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(V(1,0,0),d.normalize());p.add(o);return o}
+function label(txt,w,h,{color='#111',bg=null,weight=700,px=0.8}={}){
+  const c=document.createElement('canvas');const k=12;c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');
+  if(bg){g.fillStyle=bg;g.fillRect(0,0,c.width,c.height)}
+  g.fillStyle=color;g.font=`${weight} ${Math.round(c.height*px)}px Inter, "Noto Sans TC", sans-serif`;g.textAlign='center';g.textBaseline='middle';
+  g.fillText(txt,c.width/2,c.height/2+c.height*.04);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;
+  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:!bg}))}
+
+/* ---------- 共用：底座、收納管、硬幣堆 ---------- */
+function makeBase(p,z0,z1){
+  const g=new THREE.Group();p.add(g);const d=z1-z0,zc=(z0+z1)/2;
+  box(232,BASE_Y-2,d,MAT.black,0,BASE_Y/2+1,zc,g);
+  box(226,2,d-6,MAT.black,0,1,zc,g);
+  [[-104,z0+10],[104,z0+10],[-104,z1-10],[104,z1-10]].forEach(([x,z])=>cyl(7,7,2,MAT.rubber,x,1,z,g));
+  COINS.forEach((c,i)=>{const l=label('NT$'+c.v,30,9,{color:'#f0f0ee',weight:600,px:.72});l.position.set(TX[i],BASE_Y/2+1,z1+.05);g.add(l)});
+  const s=label('分幣 · 存錢',44,6,{color:'#8c8c90',weight:500,px:.8});s.position.set(0,BASE_Y/2+1,z0-.05);s.rotation.y=Math.PI;g.add(s);
+  return g}
+function makeTubes(p){
+  const g=new THREE.Group();p.add(g);const stacks=[];
+  COINS.forEach((c,i)=>{
+    const t=new THREE.Group();t.position.x=TX[i];g.add(t);
+    const rI=c.id/2,rO=rI+2.4,gap=11/rO,wy0=BASE_Y+10,wy1=BASE_Y+H-20,wh=wy1-wy0;
+    const ring=(r,y0,y1,full)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,y1-y0,56,1,true,full?0:gap/2,full?Math.PI*2:Math.PI*2-gap),MAT.white);o.position.y=(y0+y1)/2;t.add(o);return o};
+    [rO,rI].forEach(r=>{ring(r,BASE_Y+8,wy0,true);ring(r,wy0,wy1,false);ring(r,wy1,BASE_Y+H,true)});
+    const top=new THREE.Mesh(new THREE.RingGeometry(rI,rO,56),MAT.white);top.rotation.x=-Math.PI/2;top.position.y=BASE_Y+H;t.add(top);
+    [-1,1].forEach(s=>{const a=s*gap/2,e=box(2.4,wh,.6,MAT.white,Math.sin(a)*(rI+1.2),wy0+wh/2,Math.cos(a)*(rI+1.2),t);e.rotation.y=a-Math.PI/2});
+    const win=new THREE.Mesh(new THREE.CylinderGeometry(rO-1,rO-1,wh,24,1,true,-gap/2-.04,gap+.08),MAT.smoke);win.position.y=wy0+wh/2;t.add(win);
+    cyl(rO+1.6,rO+1.6,9,MAT.light,0,BASE_Y+4.5,0,t);
+    [0,Math.PI/2,Math.PI,Math.PI*1.5].forEach(a=>box(3,7,2,MAT.gray,Math.sin(a)*(rO+2.2),BASE_Y+4.5,Math.cos(a)*(rO+2.2),t).rotation.y=a);
+    const num=label(String(c.v),16,11,{color:'#111',weight:700,px:.9});num.position.set(0,BASE_Y+H-10,rO+.3);t.add(num);
+    // 刻度
+    const step=c.minor/c.v*c.t,ang=gap/2+.04;
+    for(let k=1;;k++){const y=FLOOR+k*step;if(y>wy1-2)break;const maj=k%2===0,L=maj?7:4;
+      const a=ang+(L/2)/rO,m=box(L,.9,.9,MAT.ink,Math.sin(a)*(rO+.35),y,Math.cos(a)*(rO+.35),t);m.rotation.y=a;
+      const val=c.minor*k;if(maj&&val%c.major===0){const lb=label(String(val),13,4.6,{px:.82,weight:600}),a2=ang+(L+7.5)/rO;
+        lb.position.set(Math.sin(a2)*(rO+.4),y,Math.cos(a2)*(rO+.4));lb.rotation.y=a2;t.add(lb)}}
+    // 硬幣堆
+    const geo=new THREE.CylinderGeometry(c.d/2,c.d/2,c.t*.96,40);
+    const im=new THREE.InstancedMesh(geo,c.gold?MAT.gold:MAT.silver,c.fill);const o=new THREE.Object3D();
+    for(let n=0;n<c.fill;n++){o.position.set((Math.random()-.5)*.8,FLOOR+c.t*(n+.5),(Math.random()-.5)*.8);o.rotation.set(0,Math.random()*6.28,0);o.updateMatrix();im.setMatrixAt(n,o.matrix)}
+    t.add(im);stacks.push(FLOOR+c.t*c.fill);
+    // 頂部導入斗
+    cyl(rI+6,rI,10,MAT.darkD,0,BASE_Y+H+5,0,t,true);
+  });
+  g.userData.stackTop=stacks;return g}
+
+/* ---------- 方案 B ---------- */
+function designB(){
+  const root=new THREE.Group(),P={};
+  P.base=makeBase(root,-60,60);P.tubes=makeTubes(root);
+  P.mech=new THREE.Group();root.add(P.mech);P.top=new THREE.Group();root.add(P.top);
+  const slope=9*Math.PI/180,tilt=new THREE.Group();tilt.position.set(0,272,0);tilt.rotation.x=-12*Math.PI/180;P.mech.add(tilt);
+  const rail=new THREE.Group();rail.rotation.z=-slope;tilt.add(rail);
+  const xs=-128,xe=100,k=1/Math.cos(slope),WH=38;
+  const WIN=[{x:TX[0]*k,L:26,bar:21},{x:TX[1]*k,L:28,bar:24},{x:TX[2]*k,L:32,bar:27}];
+  box(xe-xs,4,11,MAT.gray,(xs+xe)/2,-2,-1.4,rail);
+  box(xe-xs,4.5,2,MAT.smoke,(xs+xe)/2,2.25,2.6,rail);
+  let cur=xs;const wall=(a,b,y0,y1,m=MAT.dark)=>{if(b>a)box(b-a,y1-y0,3,m,(a+b)/2,(y0+y1)/2,-3.1,rail)};
+  WIN.forEach(w=>{const a=w.x-w.L/2,b=w.x+w.L/2;wall(cur,a,0,WH);wall(a,b,w.bar,w.bar+3,MAT.light);wall(a,b,w.bar+3,WH);wall(a,b,0,1);cur=b;
+    const l=label(w.bar+' mm',16,5,{color:'#f0f0ee',weight:600,px:.75});l.position.set(w.x,w.bar+8,-1.55);rail.add(l)});
+  wall(cur,xe,0,WH);
+  box(3,WH,8,MAT.dark,xe+1.5,WH/2,0,rail).visible=false;
+  box(28,34,2,MAT.smoke,xs+14,17,2.4,rail);
+  box(28,3,7,MAT.dark,xs+14,35.5,-.4,rail);
+  P.rail=rail;P.xs=xs;P.xe=xe;P.win=WIN.map(w=>w.x).concat([xe+8]);
+  P.root=root;root.updateMatrixWorld(true);
+  // 漏斗（世界垂直）
+  const fp=rail.localToWorld(V(xs+14,36,0));
+  const fun=cyl(46,6,52,MAT.darkD,fp.x,fp.y+26,fp.z,P.top,true);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(46,2.2,12,64),MAT.black);rim.rotation.x=Math.PI/2;rim.position.set(fp.x,fp.y+52,fp.z);P.top.add(rim);
+  P.funnelTop=V(fp.x,fp.y+60,fp.z);
+  // 導槽
+  COINS.forEach((c,i)=>{const x=TX[i],L=i<3?WIN[i].L+4:34,cx=i<3?x:x+8;
+    const yTop=rail.localToWorld(V(cx*k,-4,0)).y,y0=BASE_Y+H+10,h=yTop-y0;
+    box(L,h,36,MAT.smoke,cx,y0+h/2,-8,P.mech)});
+  // 支架
+  [[-121,300],[121,268]].forEach(([x,top])=>box(8,top-BASE_Y,44,MAT.black,x,(top+BASE_Y)/2,-14,P.mech));
+  box(250,26,4,MAT.black,0,252,-32,P.mech);
+  return P}
+
+/* ---------- 方案 C ---------- */
+function designC(){
+  const root=new THREE.Group(),P={};
+  P.base=makeBase(root,-110,60);P.tubes=makeTubes(root);
+  P.mech=new THREE.Group();root.add(P.mech);P.top=new THREE.Group();root.add(P.top);
+  const slope=.12,rail=new THREE.Group();rail.position.set(0,262,0);rail.rotation.z=-slope;P.mech.add(rail);
+  const xs=-128,xe=100,k=1/Math.cos(slope),HW=15.5,HOLE=[21.2,23.3,27.3];
+  let cur=xs;const plate=(a,b,z0,z1)=>{if(b>a)box(b-a,3,z1-z0,MAT.gray,(a+b)/2,-1.5,(z0+z1)/2,rail)};
+  HOLE.forEach((w,i)=>{const x=TX[i]*k,a=x-(w+2)/2,b=x+(w+2)/2;plate(cur,a,-HW,HW);plate(a,b,-HW,-w/2);plate(a,b,w/2,HW);cur=b;
+    const l=label(w+' mm',14,4.5,{color:'#111',weight:600,px:.75});l.rotation.x=-Math.PI/2;l.position.set(x,.1,HW-3.5);rail.add(l)});
+  plate(cur,xe,-HW,HW);
+  [-1,1].forEach(s=>box(xe-xs,7,2.4,s<0?MAT.dark:MAT.smoke,(xs+xe)/2,2,s*(HW+1.2),rail));
+  P.rail=rail;P.xs=xs;P.xe=xe;P.win=TX.slice(0,3).map(x=>x*k).concat([xe+8]);
+  // 篩盤
+  const hz=-58,hy=330,hous=new THREE.Group();hous.position.set(0,hy,hz);hous.rotation.x=-.45;P.top.add(hous);
+  const back=cyl(82,82,4,MAT.black,0,0,-2,hous);back.rotation.x=Math.PI/2;
+  const rimC=new THREE.Mesh(new THREE.CylinderGeometry(82,82,34,64,1,true),MAT.black);rimC.material=MAT.black.clone();rimC.material.side=THREE.DoubleSide;rimC.rotation.x=Math.PI/2;rimC.position.z=17;hous.add(rimC);
+  const disc=new THREE.Group();disc.position.z=6;hous.add(disc);
+  const dm=cyl(74,74,5,MAT.gray,0,0,0,disc);dm.rotation.x=Math.PI/2;
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2,p=cyl(15.5,15.5,5.4,MAT.ink,Math.cos(a)*52,Math.sin(a)*52,0,disc);p.rotation.x=Math.PI/2}
+  const hub=cyl(10,10,8,MAT.light,0,0,4,disc);hub.rotation.x=Math.PI/2;
+  const lid=cyl(82,82,2,MAT.smoke,0,0,35,hous);lid.rotation.x=Math.PI/2;
+  const crank=new THREE.Group();crank.position.z=36;hous.add(crank);
+  const ch=cyl(8,8,10,MAT.white,0,0,5,crank);ch.rotation.x=Math.PI/2;
+  box(54,9,5,MAT.white,24,0,10,crank);
+  const kn=cyl(6.5,6.5,26,MAT.white,50,0,23,crank);kn.rotation.x=Math.PI/2;
+  P.disc=disc;P.crank=crank;P.hous=hous;P.root=root;
+  root.updateMatrixWorld(true);
+  // 漏斗
+  const fp=hous.localToWorld(V(30,60,40));
+  cyl(40,10,46,MAT.darkD,fp.x,fp.y+20,fp.z,P.top,true);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(40,2.2,12,64),MAT.black);rim.rotation.x=Math.PI/2;rim.position.set(fp.x,fp.y+43,fp.z);P.top.add(rim);
+  P.funnelTop=V(fp.x,fp.y+52,fp.z);
+  // 出口滑槽：盤左上 → 篩板起點
+  const ex=hous.localToWorld(V(-60,52,20)),rs=rail.localToWorld(V(xs+4,2,0));
+  beam(ex,rs,30,3,MAT.gray,P.top);
+  P.exit=ex;
+  // 導槽、支架
+  COINS.forEach((c,i)=>{const x=i<3?TX[i]:TX[i]+8,L=i<3?HOLE[i]+4:34;
+    const yTop=rail.localToWorld(V(x*k,-4,0)).y,y0=BASE_Y+H+10,h=yTop-y0;box(L,h,32,MAT.smoke,x,y0+h/2,0,P.mech)});
+  [[-121,282],[121,258]].forEach(([x,top])=>box(8,top-BASE_Y,30,MAT.black,x,(top+BASE_Y)/2,-4,P.mech));
+  [-56,56].forEach(x=>box(10,hy-60-BASE_Y,10,MAT.black,x,(hy-60+BASE_Y)/2,hz-8,P.top));
+  box(124,10,10,MAT.black,0,hy-62,hz-8,P.top);
+  return P}
+
+const D={B:designB(),C:designC()};
+Object.values(D).forEach(P=>{P.root.traverse(o=>{if(o.isMesh&&!(o.material instanceof THREE.MeshBasicMaterial)){o.castShadow=o.material!==MAT.smoke;o.receiveShadow=true}});S.add(P.root);
+  P.home={base:P.base.position.y,tubes:P.tubes.position.y,mech:P.mech.position.y,top:P.top.position.y}});
+D.C.root.visible=false;
+let cur='B',exp=0,expT=0,anim=true;
+
+/* ---------- 分幣動畫 ---------- */
+const coinGeo=COINS.map(c=>new THREE.CylinderGeometry(c.d/2,c.d/2,c.t,40));
+const live=COINS.map((c,i)=>{const m=new THREE.Mesh(coinGeo[i],c.gold?MAT.gold:MAT.silver);m.castShadow=true;m.visible=false;S.add(m);return m});
+const qFlat=new THREE.Quaternion(),qx=new THREE.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI/2);
+function path(P,i){
+  const c=COINS[i],r=c.d/2,rail=P.rail,rq=new THREE.Quaternion();rail.getWorldQuaternion(rq);
+  const stack=P.tubes.userData.stackTop[i]+2,tx=TX[i],wx=P.win[i];
+  if(cur==='B'){
+    const edge=rq.clone().multiply(qx),tip=rq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI/2-.9));
+    const a=rail.localToWorld(V(P.xs+14,r,0)),b=rail.localToWorld(V(wx,r,0)),cc=rail.localToWorld(V(wx,r*.5,-18));
+    return[[P.funnelTop.clone(),qFlat,0],[a,edge,.45,0],[b,edge,(wx-P.xs)/170,1],[cc,tip,.22],[V(tx,BASE_Y+H+8,0),qFlat,.3],[V(tx,stack,0),qFlat,.28]]}
+  const a=rail.localToWorld(V(P.xs+6,c.t/2,0)),b=rail.localToWorld(V(wx,c.t/2,0)),flat=rq.clone();
+  return[[P.funnelTop.clone(),qFlat,0],[P.exit.clone(),qFlat,.7],[a,flat,.45],[b,flat,(wx-P.xs)/190],[V(tx,BASE_Y+H+8,0),qFlat,.35],[V(tx,stack,0),qFlat,.28]]}
+const order=[2,0,3,1,2,1,0,3];let seq=0,cur0=null;
+function runCoin(dt){
+  if(!cur0){const i=order[seq++%order.length];cur0={i,t:0,P:path(D[cur],i)};}
+  const {i,P}=cur0;cur0.t+=dt;let t=cur0.t,m=live[i];m.visible=true;
+  for(let s=1;s<P.length;s++){const [p1,q1]=P[s-1],[p2,q2,d,roll]=P[s];
+    if(t<=d){const u=d?t/d:1;m.position.lerpVectors(p1,p2,u);m.quaternion.copy(q1).slerp(q2,u);
+      if(roll)m.quaternion.copy(q2).multiply(new THREE.Quaternion().setFromAxisAngle(V(0,1,0),-p1.distanceTo(m.position)/(COINS[i].d/2)));return}
+    t-=d}
+  m.visible=false;cur0=null}
+
+/* ---------- 視角 ---------- */
+const VIEWS={front:[0,.12,1],side:[1,.15,0],top:[0,1,.08],back:[-.4,.3,-1],iso:[.55,.38,.85]};
+const MECH={B:[[-60,330,190],[-40,262,0]],C:[[150,520,300],[0,290,-40]]};
+function viewPos(v){const d=V(...VIEWS[v]).normalize(),dist=(cur==='C'?960:720)*Math.max(1,1.25/cam.aspect),t=V(0,cur==='C'?240:190,cur==='C'?-20:0);return[t.clone().add(d.multiplyScalar(dist)),t]}
+let fly=null;
+function go(v){let p,t;if(v==='mech'){[p,t]=MECH[cur].map(a=>V(...a))}else[p,t]=viewPos(v);fly={p0:cam.position.clone(),t0:ctl.target.clone(),p,t,u:0}}
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
+
+const tag=document.getElementById('tag'),info=document.getElementById('info');
+function setD(d){cur=d;D.B.root.visible=d==='B';D.C.root.visible=d==='C';live.forEach(m=>m.visible=false);cur0=null;
+  document.getElementById('bB').setAttribute('aria-pressed',d==='B');document.getElementById('bC').setAttribute('aria-pressed',d==='C');
+  tag.textContent=d==='B'?'方案 B：硬幣立起來排隊滾，背牆窗口由小到大篩':'方案 C：搖桿轉篩盤一次送一枚，平躺滑過孔徑由小到大的篩板';
+  info.innerHTML=INFO[d];go('iso')}
+document.getElementById('bB').addEventListener('click',()=>setD('B'));
+document.getElementById('bC').addEventListener('click',()=>setD('C'));
+const bA=document.getElementById('bAnim'),bE=document.getElementById('bExp');
+bA.addEventListener('click',()=>{anim=!anim;bA.setAttribute('aria-pressed',anim);if(!anim){live.forEach(m=>m.visible=false);cur0=null}});
+bE.addEventListener('click',()=>{expT=expT?0:1;bE.setAttribute('aria-pressed',!!expT);live.forEach(m=>m.visible=false);cur0=null});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){anim=false;bA.setAttribute('aria-pressed','false')}
+setD('B');
+
+function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+{const [p,t]=viewPos('iso');cam.position.copy(p);ctl.target.copy(t);fly=null;ctl.update()}
+
+const clock=new THREE.Clock();
+function loop(){
+  const dt=Math.min(clock.getDelta(),.05);
+  exp+=(expT-exp)*Math.min(1,dt*6);
+  Object.values(D).forEach(P=>{const h=P.home;P.base.position.y=h.base-50*exp;P.mech.position.y=h.mech+70*exp;P.top.position.y=h.top+150*exp;P.tubes.position.y=h.tubes});
+  if(cur==='C'&&anim){D.C.disc.rotation.z-=dt*1.1;D.C.crank.rotation.z-=dt*1.1}
+  if(anim&&exp<.01)runCoin(dt);
+  if(fly){fly.u=Math.min(1,fly.u+dt*1.6);const e=1-Math.pow(1-fly.u,3);cam.position.lerpVectors(fly.p0,fly.p,e);ctl.target.lerpVectors(fly.t0,fly.t,e);if(fly.u>=1)fly=null}
+  ctl.update();R.render(S,cam);requestAnimationFrame(loop)}
+loop();
+}
+</script>
+</body>
+</html>
