@@ -1,0 +1,132 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:HN;src:url(huninn.ttf)}
+html,body{margin:0;background:#000}canvas{display:block}
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas><script>
+const W=1080,H=1920,c=document.getElementById('c'),g=c.getContext('2d');
+const img={};let ready=false;
+function load(n){return new Promise(r=>{const i=new Image();i.onload=()=>{img[n]=i;r()};i.src=n+'.png'})}
+Promise.all([load('heihei'),load('huahua'),document.fonts.load('40px HN','京喚羽')]).then(()=>{ready=true;window.READY=true});
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), k=(t,a,b)=>cl((t-a)/(b-a));
+const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, eo=x=>1-Math.pow(1-x,3);
+const back=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+function rnd(s){let x=Math.sin(s*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+const INK='#1a1a1a';
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);g.lineTo(x+w,y+h-r);g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);g.lineTo(x+r,y+h);g.quadraticCurveTo(x,y+h,x,y+h-r);g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.closePath()}
+function box(x,y,w,h,r,fill,lw=8){rr(x,y,w,h,r);g.fillStyle=fill;g.fill();if(lw){g.lineWidth=lw;g.strokeStyle=INK;g.lineJoin='round';g.stroke()}}
+function txt(s,x,y,size,fill=INK,align='center',stroke=0,sc='#fff'){g.font=size+'px HN';g.textAlign=align;g.textBaseline='middle';if(stroke){g.lineWidth=stroke;g.strokeStyle=sc;g.lineJoin='round';g.strokeText(s,x,y)}g.fillStyle=fill;g.fillText(s,x,y)}
+function pop(t,t0,d=.45){return t<t0?0:back(k(t,t0,t0+d))}
+function at(x,y,s,rot,f){g.save();g.translate(x,y);g.rotate(rot||0);g.scale(s,s);f();g.restore()}
+function cat(n,cx,base,h,t,talk,flip){const im=img[n],w=h*im.width/im.height;const b=talk?Math.sin(t*14)*.018:Math.sin(t*2.2)*.008;
+ g.save();g.translate(cx,base);g.scale((flip?-1:1)*(1-b),1+b);g.drawImage(im,-w/2,-h,w,h);g.restore()}
+function bubble(lines,x,y,w,t,t0,t1,tailx,size=58,fill='#fff'){if(t<t0||t>t1)return;const s=pop(t,t0)*(1-eo(k(t,t1-.25,t1)));const lh=size*1.38,h=lines.length*lh+70;
+ at(x+w/2,y+h/2,s,0,()=>{const X=-w/2,Y=-h/2;g.beginPath();const tx=tailx-(x+w/2);g.moveTo(tx-34,Y+h-6);g.lineTo(tx,Y+h+62);g.lineTo(tx+34,Y+h-6);g.closePath();g.fillStyle=fill;g.fill();g.lineWidth=8;g.strokeStyle=INK;g.lineJoin='round';g.stroke();
+  box(X,Y,w,h,44,fill);g.fillStyle=fill;g.fillRect(tx-30,Y+h-12,60,12);
+  const total=lines.join('').length,shown=Math.floor(k(t,t0+.25,t0+.25+total*.055)*total);let n=0;
+  lines.forEach((L,i)=>{const sub=L.slice(0,Math.max(0,shown-n));n+=L.length;g.font=size+'px HN';const fw=g.measureText(L).width;txt(sub,-fw/2,Y+35+lh*(i+.5),size,INK,'left')})});
+ return true}
+function sparkle(x,y,r,t,ph){const s=.6+.4*Math.sin(t*5+ph);at(x,y,s,0,()=>{g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,R=i%2?r*.32:r;g.lineTo(Math.cos(a)*R,Math.sin(a)*R)}g.closePath();g.fillStyle='#ffe14d';g.fill();g.lineWidth=5;g.strokeStyle=INK;g.lineJoin='round';g.stroke()})}
+function dots(col){g.fillStyle=col;for(let y=0;y<H;y+=120)for(let x=(y/120%2)*60;x<W;x+=120){g.beginPath();g.arc(x,y,9,0,7);g.fill()}}
+
+/* ---------- intro ---------- */
+function intro(t){g.fillStyle='#ffd9a0';g.fillRect(0,0,W,H);dots('#ffcb84');
+ g.fillStyle='#f2a65a';g.fillRect(0,1700,W,220);g.fillStyle=INK;g.fillRect(0,1696,W,8);
+ const s1=pop(t,.2,.5),s2=pop(t,.55,.5);
+ const talk1=t>.9&&t<3.2, talk2=t>3.4&&t<5.6;
+ at(300,1760,s1,0,()=>cat('heihei',0,0,720,t,talk1));
+ at(790,1760,s2,0,()=>cat('huahua',0,0,800,t,talk2,true));
+ const ts=pop(t,1.9,.55);
+ at(540,330,ts,-.03,()=>{box(-430,-190,860,380,70,'#e8412f',10);txt('京喚羽',0,-40,210,'#fff',undefined,18,INK);txt('TOKIO INKARAMI 護髮',0,115,56,'#ffe14d')});
+ if(ts>0){sparkle(120,170,46,t,0);sparkle(965,480,38,t,2)}
+ bubble(['大家好！','今天來講京喚羽護髮'],50,575,620,t,.9,6.5,300,56);
+ bubble(['它到底幫頭髮','做了什麼？'],500,800,520,t,3.4,6.5,800,56,'#fff7d6');
+}
+/* ---------- hair ---------- */
+const HY0=640,HY1=1160,CUT=62;
+const holes=[[140,792,58,44],[292,935,60,44],[132,1030,56,42],[800,782,58,44],[945,905,58,44],[785,1012,58,42],[962,1045,50,38],[540,1040,58,38]];
+const mols=[];holes.forEach((h,i)=>{for(let j=0;j<3;j++){const a=j*2.094+i;mols.push({h:i,tx:h[0]+Math.cos(a)*h[2]*.42,ty:h[1]+Math.sin(a)*h[3]*.42,sx:(rnd(i*3+j)>.5?W+90:-90),sy:330+rnd(i*7+j*5)*220,d:rnd(i*11+j*3)})}});
+mols.forEach((m,i)=>m.t0=6.4+i*.21);
+function molecule(x,y,r,happy,col='#ff8fa3'){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill();g.lineWidth=Math.max(4,r*.16);g.strokeStyle=INK;g.stroke();
+ g.fillStyle=INK;const e=r*.13;g.beginPath();g.arc(x-r*.32,y-r*.1,e,0,7);g.arc(x+r*.32,y-r*.1,e,0,7);g.fill();
+ g.beginPath();g.lineWidth=Math.max(3,r*.1);g.lineCap='round';g.arc(x,y+r*.12,r*.3,.15*Math.PI,.85*Math.PI);g.stroke();
+ g.fillStyle='#fff';g.beginPath();g.arc(x-r*.45,y-r*.5,r*.14,0,7);g.fill()}
+function scales(lift,t){for(const top of [1,0]){const y=top?HY0:HY1-CUT;for(let i=9;i>=-1;i--){const x=i*124-30;const v=.55+rnd(i*5+top*9)*.9;const ang=(top?-1:1)*lift*v*.26+(lift>0?Math.sin(t*3+i)*.012*lift:0);
+  g.save();g.translate(x,y+(top?CUT:0));g.rotate(ang);rr(0,top?-CUT:0,150,CUT,22);g.fillStyle='#8a5326';g.fill();g.lineWidth=7;g.strokeStyle=INK;g.stroke();g.restore()}}}
+function face(mood,t){const x=540,y=850;g.fillStyle=INK;g.strokeStyle=INK;g.lineCap='round';
+ if(mood>=2){g.lineWidth=10;for(const s of[-1,1]){g.beginPath();g.arc(x+s*58,y+6,24,1.15*Math.PI,1.85*Math.PI);g.stroke()}
+  g.beginPath();g.arc(x,y+38,34,0,Math.PI);g.closePath();g.fillStyle='#c0392b';g.fill();g.lineWidth=8;g.stroke();
+  g.fillStyle='#ff9d9d';for(const s of[-1,1]){g.beginPath();g.ellipse(x+s*108,y+34,24,14,0,0,7);g.fill()}}
+ else{const bl=(t%3.2)<.12;for(const s of[-1,1]){if(bl){g.lineWidth=9;g.beginPath();g.moveTo(x+s*58-20,y);g.lineTo(x+s*58+20,y);g.stroke()}else{g.fillStyle=INK;g.beginPath();g.arc(x+s*58,y,20,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x+s*58-6,y-7,7,0,7);g.fill()}}
+  g.lineWidth=9;if(mood==0){for(const s of[-1,1]){g.beginPath();g.moveTo(x+s*88,y-34);g.lineTo(x+s*34,y-52);g.stroke()}
+   g.beginPath();g.arc(x,y+78,30,1.2*Math.PI,1.8*Math.PI);g.stroke();
+   const ty=((t*60)%90);g.fillStyle='#6ec6ff';g.beginPath();g.moveTo(x+92,y+18+ty*.5);g.quadraticCurveTo(x+110,y+48+ty*.5,x+92,y+52+ty*.5);g.quadraticCurveTo(x+74,y+48+ty*.5,x+92,y+18+ty*.5);g.fill();g.lineWidth=5;g.stroke()}
+  else{g.beginPath();g.arc(x,y+40,26,.2*Math.PI,.8*Math.PI);g.stroke()}}}
+function hair(t){ // t = local time
+ g.fillStyle='#d8f0ee';g.fillRect(0,0,W,H);dots('#c5e6e3');
+ // header
+ box(170,90,740,130,65,'#e8412f',8);txt('京喚羽護髮原理',540,157,72,'#fff');
+ const lift=1-eio(k(t,21,24.2));
+ // strand body
+ const wob=Math.sin(t*1.6)*4;g.save();g.translate(0,wob);
+ g.fillStyle='#e9b987';g.fillRect(-20,HY0+CUT-4,W+40,HY1-HY0-2*CUT+8);
+ g.strokeStyle='#dba56f';g.lineWidth=6;g.lineCap='round';for(let i=0;i<5;i++){const y=HY0+CUT+40+i*88;g.beginPath();for(let x=-20;x<=W+20;x+=40)g.lineTo(x,y+Math.sin(x*.012+i*1.7)*12);g.stroke()}
+ // holes
+ const fill=eo(k(t,15.2,16.5));
+ holes.forEach((h,i)=>{g.beginPath();g.ellipse(h[0],h[1],h[2],h[3],0,0,7);g.fillStyle='#6b4226';g.fill();g.lineWidth=7;g.strokeStyle=INK;g.stroke()});
+ // shield (under scales? draw after)
+ scales(lift,t);
+ g.fillStyle=INK;g.fillRect(-20,HY0+CUT-4,W+40,7);g.fillRect(-20,HY1-CUT-3,W+40,7);
+ // molecules
+ const link=k(t,13.4,14.6),merge=eio(k(t,15,16.3));
+ if(link>0&&merge<1){g.strokeStyle='#fff';g.lineWidth=9;g.lineCap='round';holes.forEach((h,i)=>{const ms=mols.filter(m=>m.h==i);for(let a=0;a<3;a++){const p=ms[a],q=ms[(a+1)%3];const px=p.tx+(h[0]-p.tx)*merge,py=p.ty+(h[1]-p.ty)*merge,qx=q.tx+(h[0]-q.tx)*merge,qy=q.ty+(h[1]-q.ty)*merge;g.beginPath();g.moveTo(px,py);g.lineTo(px+(qx-px)*link,py+(qy-py)*link);g.stroke()}})}
+ mols.forEach((m,i)=>{if(t<m.t0||merge>=1)return;const p=eio(k(t,m.t0,m.t0+1.7));let x=m.sx+(m.tx-m.sx)*p,y=m.sy+(m.ty-m.sy)*p-Math.sin(p*Math.PI)*120*(m.d-.3);
+  if(p>=1){const h=holes[m.h];x=m.tx+(h[0]-m.tx)*merge+Math.sin(t*5+i)*3*(1-merge);y=m.ty+(h[1]-m.ty)*merge+Math.cos(t*4+i)*3*(1-merge)}
+  else{x+=Math.sin(t*9+i)*6}
+  molecule(x,y,19*(1-merge*.3),true)});
+ if(merge>.55){const s=back(k(t,15.7,16.4));holes.forEach((h,i)=>{g.save();g.translate(h[0],h[1]);g.scale(s*(h[2]-6)/50*(1+Math.sin(t*3+i)*.02),s*(h[3]-5)/50);molecule(0,0,50,true);g.restore()})}
+ // water test
+ if(t>17.2&&t<20.6){for(let i=0;i<7;i++){const t0=17.3+i*.33,p=k(t,t0,t0+1.5);if(p<=0||p>=1)continue;const x0=120+i*140,fall=k(p,0,.45),bn=k(p,.45,1);
+   const x=x0+bn*(i%2?90:-90),y=fall<1?330+(HY0-30-330)*fall*fall:HY0-30-Math.sin(bn*Math.PI)*170+bn*bn*60;
+   g.globalAlpha=1-k(p,.85,1);g.fillStyle='#6ec6ff';g.beginPath();g.moveTo(x,y-34);g.quadraticCurveTo(x+30,y+8,x,y+22);g.quadraticCurveTo(x-30,y+8,x,y-34);g.fill();g.lineWidth=6;g.strokeStyle=INK;g.stroke();g.globalAlpha=1}}
+ // shield
+ const sh=eio(k(t,21.2,23.8));if(sh>0){g.save();g.beginPath();g.rect(-20,0,(W+40)*sh,H);g.clip();g.strokeStyle='#5fd0ff';g.lineWidth=20;g.lineCap='round';for(const y of[HY0-18,HY1+18]){g.beginPath();g.moveTo(-20,y);g.lineTo(W+20,y);g.stroke()}
+  g.strokeStyle=INK;g.lineWidth=6;for(const y of[HY0-30,HY1+30]){g.beginPath();g.moveTo(-20,y);g.lineTo(W+20,y);g.stroke()}
+  g.strokeStyle='#fff';g.lineWidth=7;for(let x=40;x<W;x+=170){g.beginPath();g.moveTo(x,HY0-18);g.lineTo(x+60,HY0-18);g.stroke()}g.restore();
+  if(sh<1){const x=(W+40)*sh-20;sparkle(x,HY0-18,44,t,0);sparkle(x,HY1+18,44,t,1)}}
+ face(t<16.2?0:(t<23.6?1:2),t);
+ g.restore();
+ if(t>23.8){[[150,560,42],[930,590,50],[540,575,34],[330,1240,40],[800,1235,46]].forEach((s,i)=>{const p=pop(t,23.8+i*.15,.4);if(p>0)at(0,0,1,0,()=>sparkle(s[0],s[1],s[2]*p,t,i))})}
+ // labels on hair
+ const lab=(s,x,y,t0,t1,col='#fff')=>{const p=pop(t,t0,.4)*(1-eo(k(t,t1-.25,t1)));if(p<=0||t>t1)return;g.font='50px HN';const w=g.measureText(s).width+60;at(x,y,p,0,()=>{box(-w/2,-42,w,84,42,col,7);txt(s,0,2,50)})};
+ lab('頭髮剖面',200,555,.6,6);lab('空洞＝角蛋白流失',700,1250,2.2,6,'#ffe7a8');lab('表皮翹起來',760,555,3.4,6,'#ffe7a8');
+ lab('小顆角蛋白',300,555,7.2,13,'#ffc2cc');lab('手牽手',540,555,13.6,15.6,'#ffc2cc');lab('變大顆，卡住了！',540,555,16.4,20.5,'#ffc2cc');lab('洗頭也不容易流走',540,1250,17.6,20.5,'#bfe6ff');
+ lab('保護膜',540,555,21.4,23.7,'#bfe6ff');lab('表皮服貼、有光澤',540,555,24,27,'#fff3a8');
+ // step + caption
+ const steps=[[0,6,'頭髮受損了','#7a7a7a',['染燙、吹整之後','頭髮裡的角蛋白會流失','變得空空的、毛躁易斷']],
+  [6,13,'STEP 1　補進去','#ff6f8a',['很小顆的角蛋白','鑽進頭髮最裡面','把空洞補起來']],
+  [13,20.5,'STEP 2　鎖起來','#ff6f8a',['角蛋白在裡面手牽手','變成大顆卡在頭髮裡','不容易被洗掉']],
+  [20.5,27,'STEP 3　保護膜','#2f9fe0',['最後穿上一層保護膜','表皮變服貼','摸起來滑順、有光澤']]];
+ for(const s of steps){if(t<s[0]||t>=s[1])continue;const p=pop(t,s[0]+.05,.45);
+  at(540,340,p,0,()=>{g.font='70px HN';const w=g.measureText(s[2]).width+110;box(-w/2,-66,w,132,66,s[3],8);txt(s[2],0,3,70,'#fff')});
+  const a=eo(k(t,s[0]+.2,s[0]+.7));g.save();g.translate(0,(1-a)*60);g.globalAlpha=a;box(70,1335,940,300,50,'#fff',8);
+  s[4].forEach((L,i)=>{const n=k(t,s[0]+.5+i*.9,s[0]+.9+i*.9);g.globalAlpha=a*n;txt(L,540,1405+i*82,60,i==2?'#e8412f':INK)});g.restore();g.globalAlpha=1}
+ // corner cats
+ g.fillStyle='#f2a65a';g.fillRect(0,1810,W,110);g.fillStyle=INK;g.fillRect(0,1806,W,8);
+ cat('heihei',150,1880,230,t,true);cat('huahua',940,1890,260,t,false,true);
+}
+/* ---------- outro ---------- */
+function outro(t){g.fillStyle='#ffd9a0';g.fillRect(0,0,W,H);dots('#ffcb84');g.fillStyle='#f2a65a';g.fillRect(0,1700,W,220);g.fillStyle=INK;g.fillRect(0,1696,W,8);
+ const talk1=t>.5&&t<3.6,talk2=t>3.8&&t<6.5;
+ at(300,1760,pop(t,.05,.45),0,()=>cat('heihei',0,0,720,t,talk1));at(790,1760,pop(t,.2,.45),0,()=>cat('huahua',0,0,800,t,talk2,true));
+ const rows=[['① 補進去','角蛋白補滿空洞','#ff8fa3'],['② 鎖起來','變大顆不易流失','#ff8fa3'],['③ 保護膜','滑順有光澤','#7fd4ff']];
+ rows.forEach((r,i)=>{const p=pop(t,.5+i*.45,.45);at(540,150+i*150,p,0,()=>{box(-460,-62,920,124,62,'#fff',8);box(-460,-62,330,124,62,r[2],8);txt(r[0],-295,3,58);txt(r[1],125,3,54)})});
+ bubble(['這就是京喚羽！','從裡面補、再鎖起來'],40,580,640,t,.5,7.5,300,56);
+ bubble(['回家用居家護髮','可以維持更久喔'],500,810,540,t,3.8,7.5,800,54,'#fff7d6');
+ if(t>3){sparkle(960,560,44,t,0);sparkle(90,1010,38,t,2)}
+}
+const T1=6.5,T2=33.5,END=41;
+window.draw=function(t){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;
+ if(t<T1)intro(t);else if(t<T2)hair(t-T1);else outro(t-T2);
+ // transitions: colour wipe circle
+ for(const T of[T1,T2]){const d=t-T;if(d>-.35&&d<.35){const p=d<0?eio((d+.35)/.35):1-eio(d/.35);g.fillStyle='#e8412f';g.beginPath();g.arc(540,960,p*1250,0,7);g.fill();g.lineWidth=10;g.strokeStyle=INK;g.stroke()}}
+};
+</script></body></html>
